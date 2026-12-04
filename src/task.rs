@@ -6,11 +6,20 @@ use std::process::Command;
 
 pub const TASK_NAME: &str = "Earplugger_AutoRestart";
 pub const DEFAULT_DELAY_MS: u64 = 150;
-pub const DEFAULT_CYCLES: u32 = 3;
-pub const DEFAULT_CYCLE_DELAY_MS: u64 = 1000;
+pub const DEFAULT_CYCLES: u32 = 4;
+pub const DEFAULT_CYCLE_DELAY_MS: u64 = 2000;
 
 pub fn get_exe_path() -> Result<PathBuf, String> {
     env::current_exe().map_err(|e| format!("Failed to resolve current exe path: {}", e))
+}
+
+pub fn resolve_task_exe_path(exe_path: &std::path::Path) -> PathBuf {
+    let headless = exe_path.with_file_name("earpluggerw.exe");
+    if headless.is_file() {
+        headless
+    } else {
+        exe_path.to_path_buf()
+    }
 }
 
 #[link(name = "kernel32")]
@@ -495,7 +504,7 @@ pub fn generate_task_xml(
     </Principal>
   </Principals>
   <Settings>
-    <MultipleInstancesPolicy>StopExisting</MultipleInstancesPolicy>
+    <MultipleInstancesPolicy>IgnoreNew</MultipleInstancesPolicy>
     <DisallowStartIfOnBatteries>false</DisallowStartIfOnBatteries>
     <StopIfGoingOnBatteries>false</StopIfGoingOnBatteries>
     <AllowHardTerminate>true</AllowHardTerminate>
@@ -584,7 +593,8 @@ pub fn install_task(
     enable_audio_operational_log()?;
 
     let exe = get_exe_path()?;
-    let exe_str = exe
+    let task_exe = resolve_task_exe_path(&exe);
+    let exe_str = task_exe
         .to_str()
         .ok_or_else(|| "Executable path contains non-UTF-8 characters".to_string())?;
 
@@ -1023,11 +1033,11 @@ mod tests {
         assert!(xml.contains("<Command>C:\\Audio &amp; Tools\\earplugger.exe</Command>"));
         assert!(xml.contains("Data[@Name=&apos;DeviceName&apos;]=&apos;RODE NT-USB&apos;"));
         assert!(xml.contains("<Arguments>restart --silent</Arguments>"));
-        assert!(xml.contains("<MultipleInstancesPolicy>StopExisting</MultipleInstancesPolicy>"));
+        assert!(xml.contains("<MultipleInstancesPolicy>IgnoreNew</MultipleInstancesPolicy>"));
         assert!(xml.contains(
             "(Data[@Name=&apos;flow&apos;]=&apos;0&apos; or Data[@Name=&apos;flow&apos;]=&apos;1&apos;)"
         ));
-        assert!(xml.contains("<ExecutionTimeLimit>PT32S</ExecutionTimeLimit>"));
+        assert!(xml.contains("<ExecutionTimeLimit>PT36S</ExecutionTimeLimit>"));
         // Wake and session triggers must be present when include_wake_triggers is true
         assert!(xml.contains("Microsoft-Windows-Power-Troubleshooter"));
         assert!(xml.contains("Microsoft-Windows-Kernel-Power"));
@@ -1253,7 +1263,7 @@ mod tests {
             true,
         )
         .unwrap();
-        assert!(xml.contains("<ExecutionTimeLimit>PT62S</ExecutionTimeLimit>"));
+        assert!(xml.contains("<ExecutionTimeLimit>PT66S</ExecutionTimeLimit>"));
     }
 
     #[test]
@@ -1413,5 +1423,29 @@ mod tests {
         assert!(status.is_enabled);
         assert!(status.has_session_trigger);
         assert!(status.session_trigger_enabled);
+    }
+
+    #[test]
+    fn test_resolve_task_exe_path_prefers_headless_sibling() {
+        let nanos = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_nanos())
+            .unwrap_or(0);
+        let dir = env::temp_dir().join(format!(
+            "earplugger_resolve_test_{}_{}",
+            std::process::id(),
+            nanos
+        ));
+        fs::create_dir_all(&dir).unwrap();
+
+        let cli_exe = dir.join("earplugger.exe");
+        fs::write(&cli_exe, b"").unwrap();
+        assert_eq!(resolve_task_exe_path(&cli_exe), cli_exe);
+
+        let headless_exe = dir.join("earpluggerw.exe");
+        fs::write(&headless_exe, b"").unwrap();
+        assert_eq!(resolve_task_exe_path(&cli_exe), headless_exe);
+
+        let _ = fs::remove_dir_all(&dir);
     }
 }

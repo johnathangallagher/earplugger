@@ -569,6 +569,31 @@ impl Drop for VoicemeeterClient {
     }
 }
 
+fn append_log(msg: &str) {
+    let Ok(base) = std::env::var("LOCALAPPDATA") else {
+        return;
+    };
+    let dir = PathBuf::from(base).join("earplugger");
+    let _ = std::fs::create_dir_all(&dir);
+    let path = dir.join("earplugger.log");
+    // ponytail: simple size cap (64KB) instead of full log rotation
+    let truncate = std::fs::metadata(&path).is_ok_and(|m| m.len() > 65_536);
+    let Ok(mut f) = std::fs::OpenOptions::new()
+        .create(true)
+        .write(true)
+        .append(!truncate)
+        .truncate(truncate)
+        .open(&path)
+    else {
+        return;
+    };
+    let ts = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0);
+    let _ = std::io::Write::write_all(&mut f, format!("[{}] {}\n", ts, msg).as_bytes());
+}
+
 pub fn restart_audio_engine(
     delay_ms: u64,
     cycles: u32,
@@ -579,8 +604,19 @@ pub fn restart_audio_engine(
         sleep(Duration::from_millis(delay_ms));
     }
 
-    let client = VoicemeeterClient::connect()?;
     let total_cycles = cycles.max(1);
+    append_log(&format!(
+        "restart start (cycles={}, cycle_delay_ms={})",
+        total_cycles, cycle_delay_ms
+    ));
+
+    let client = match VoicemeeterClient::connect() {
+        Ok(c) => c,
+        Err(e) => {
+            append_log(&format!("connect failed: {}", e));
+            return Err(e);
+        }
+    };
 
     for cycle in 1..=total_cycles {
         if !silent && total_cycles > 1 {
@@ -590,7 +626,10 @@ pub fn restart_audio_engine(
             );
         }
 
-        client.set_parameter_float(c"Command.Restart", 1.0)?;
+        if let Err(e) = client.set_parameter_float(c"Command.Restart", 1.0) {
+            append_log(&format!("cycle {}/{} failed: {}", cycle, total_cycles, e));
+            return Err(e);
+        }
 
         // Hold client connection for 150ms while polling dirty status so Voicemeeter's
         // message loop consumes Command.Restart before shared memory is unmapped during logout.
@@ -606,6 +645,7 @@ pub fn restart_audio_engine(
         }
     }
 
+    append_log("restart ok");
     Ok(())
 }
 
