@@ -11,6 +11,14 @@ license = "PolyForm-Noncommercial-1.0.0"
 keywords = ["voicemeeter", "kvm", "audio", "windows", "hotplug"]
 categories = ["command-line-utilities", "multimedia::audio", "os::windows-apis"]
 
+[[bin]]
+name = "earplugger"
+path = "src/main.rs"
+
+[[bin]]
+name = "earpluggerw"
+path = "src/bin/earpluggerw.rs"
+
 [profile.release]
 opt-level = 3
 lto = true

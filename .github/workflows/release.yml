@@ -96,7 +96,9 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: release-binary
-          path: target/release/earplugger.exe
+          path: |
+            target/release/earplugger.exe
+            target/release/earpluggerw.exe
 
   publish:
     name: Publish GitHub Release
@@ -125,6 +127,7 @@ jobs:
         run: |
           gh release create "${{ needs.prepare.outputs.tag }}" \
             release-assets/earplugger.exe \
+            release-assets/earpluggerw.exe \
             --repo "${{ github.repository }}" \
             --title "${{ needs.prepare.outputs.tag }}" \
             --notes-file release-assets/RELEASE_NOTES.md \
