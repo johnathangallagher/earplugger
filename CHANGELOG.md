@@ -7,6 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.6.1] - 2026-12-05
+
+### Bug Fixes
+- implement multi-stage settling pulse for robust USB and wake recovery (#21) ([`c19e1da`](https://github.com/johnathangallagher/earplugger/commit/c19e1dafe831d2f2a8a3c8ad594295fb8b2dd01c))
+
+### Documentation & Wiki
+- update documentation for crash recovery and multi-candidate triggers (#19) ([`df4aa50`](https://github.com/johnathangallagher/earplugger/commit/df4aa50cd3adcf34c87479016405b321eb8f34cb))
+
+### Maintenance & CI
+- **deps**: bump actions/setup-python from 5 to 7 (#20) ([`a1af3d3`](https://github.com/johnathangallagher/earplugger/commit/a1af3d394ceee10a0d77fa7b842256aed9897fb5))
+
+### Other Changes
+- Revise project disclaimer in README ([`65b19e4`](https://github.com/johnathangallagher/earplugger/commit/65b19e4c5d21f73ee1208c967c177970bfafc863))
+
+### Contributors
+@johnathangallagher
+
+**Full Changelog**: https://github.com/johnathangallagher/earplugger/compare/v1.6.0...v1.6.1
+
 ## [1.6.0] - 2026-09-23
 
 ### Features
