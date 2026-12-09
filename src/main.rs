@@ -87,14 +87,14 @@ Commands:
 Options for 'restart':
   --delay-ms <MS>          Millisecond delay to wait for USB handshake (default: 150, max: 30000)
   --cycles <COUNT>         Number of restart pulses to issue (default: 4, max: 10, alias: --retries)
-  --cycle-delay-ms <MS>    Millisecond delay between restart cycles (default: 2000, max: 10000)
+  --cycle-delay-ms <MS>    Millisecond delay between restart cycles (default: 3500, max: 10000)
   --silent                 Suppress interactive output (used by Task Scheduler)
 
 Options for 'install':
   --device <NAME>          Device name filter (e.g. "RODE NT-USB"). If omitted, auto-detects A1.
   --delay-ms <MS>          Millisecond delay to configure in the trigger (default: 150, max: 30000)
   --cycles <COUNT>         Number of restart pulses to configure (default: 4, max: 10, alias: --retries)
-  --cycle-delay-ms <MS>    Millisecond delay between cycles to configure (default: 2000, max: 10000)
+  --cycle-delay-ms <MS>    Millisecond delay between cycles to configure (default: 3500, max: 10000)
   --user <USERNAME>        Target user for scheduled task (e.g. DOMAIN\User)
   --no-wake                Disable triggers on system wake/resume from sleep (enabled by default)
   --wake                   Enable triggers on system wake/resume from sleep
