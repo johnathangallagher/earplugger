@@ -569,7 +569,7 @@ impl Drop for VoicemeeterClient {
     }
 }
 
-fn append_log(msg: &str) {
+pub fn append_log(msg: &str) {
     let Ok(base) = std::env::var("LOCALAPPDATA") else {
         return;
     };
@@ -610,14 +610,6 @@ pub fn restart_audio_engine(
         total_cycles, cycle_delay_ms
     ));
 
-    let client = match VoicemeeterClient::connect() {
-        Ok(c) => c,
-        Err(e) => {
-            append_log(&format!("connect failed: {}", e));
-            return Err(e);
-        }
-    };
-
     for cycle in 1..=total_cycles {
         if !silent && total_cycles > 1 {
             println!(
@@ -626,18 +618,38 @@ pub fn restart_audio_engine(
             );
         }
 
-        if let Err(e) = client.set_parameter_float(c"Command.Restart", 1.0) {
-            append_log(&format!("cycle {}/{} failed: {}", cycle, total_cycles, e));
-            return Err(e);
-        }
+        // Connect and logout per pulse so the Remote API slot is only held for ~400ms
+        // instead of the full multi-second settle window (prevents slot leaks on kill/sleep).
+        {
+            let client = match VoicemeeterClient::connect() {
+                Ok(c) => c,
+                Err(e) => {
+                    append_log(&format!(
+                        "cycle {}/{} connect failed: {}",
+                        cycle, total_cycles, e
+                    ));
+                    return Err(e);
+                }
+            };
 
-        // Hold client connection for 150ms while polling dirty status so Voicemeeter's
-        // message loop consumes Command.Restart before shared memory is unmapped during logout.
-        // Note: Command.Restart is a write-only trigger parameter that does not clear or set
-        // is_parameters_dirty(); the full 150ms hold is required by VB-Audio SDK shared memory specs.
-        for _ in 0..10 {
-            sleep(Duration::from_millis(15));
-            let _ = client.is_parameters_dirty();
+            // Synchronize Voicemeeter Remote API IPC/shared memory after VBVMR_Login()
+            // before issuing Command.Restart, otherwise Voicemeeter silently drops the command.
+            for _ in 0..10 {
+                sleep(Duration::from_millis(20));
+                let _ = client.is_parameters_dirty();
+            }
+
+            if let Err(e) = client.set_parameter_float(c"Command.Restart", 1.0) {
+                append_log(&format!("cycle {}/{} failed: {}", cycle, total_cycles, e));
+                return Err(e);
+            }
+
+            // Hold client connection for 200ms while polling dirty status so Voicemeeter's
+            // message loop consumes Command.Restart before shared memory is unmapped during logout.
+            for _ in 0..10 {
+                sleep(Duration::from_millis(20));
+                let _ = client.is_parameters_dirty();
+            }
         }
 
         if cycle < total_cycles && cycle_delay_ms > 0 {

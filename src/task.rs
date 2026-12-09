@@ -7,7 +7,7 @@ use std::process::Command;
 pub const TASK_NAME: &str = "Earplugger_AutoRestart";
 pub const DEFAULT_DELAY_MS: u64 = 150;
 pub const DEFAULT_CYCLES: u32 = 4;
-pub const DEFAULT_CYCLE_DELAY_MS: u64 = 2000;
+pub const DEFAULT_CYCLE_DELAY_MS: u64 = 3500;
 
 pub fn get_exe_path() -> Result<PathBuf, String> {
     env::current_exe().map_err(|e| format!("Failed to resolve current exe path: {}", e))
@@ -1037,7 +1037,7 @@ mod tests {
         assert!(xml.contains(
             "(Data[@Name=&apos;flow&apos;]=&apos;0&apos; or Data[@Name=&apos;flow&apos;]=&apos;1&apos;)"
         ));
-        assert!(xml.contains("<ExecutionTimeLimit>PT36S</ExecutionTimeLimit>"));
+        assert!(xml.contains("<ExecutionTimeLimit>PT41S</ExecutionTimeLimit>"));
         // Wake and session triggers must be present when include_wake_triggers is true
         assert!(xml.contains("Microsoft-Windows-Power-Troubleshooter"));
         assert!(xml.contains("Microsoft-Windows-Kernel-Power"));
@@ -1263,7 +1263,7 @@ mod tests {
             true,
         )
         .unwrap();
-        assert!(xml.contains("<ExecutionTimeLimit>PT66S</ExecutionTimeLimit>"));
+        assert!(xml.contains("<ExecutionTimeLimit>PT71S</ExecutionTimeLimit>"));
     }
 
     #[test]
